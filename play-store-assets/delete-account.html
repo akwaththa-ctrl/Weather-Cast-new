@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account &amp; Data Deletion — Weather Cast</title>
+  <style>
+    :root {
+      --bg: #071324;
+      --card: #0f2038;
+      --border: #1e3554;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Sinhala", sans-serif;
+      background: linear-gradient(180deg, #050d1a 0%, var(--bg) 100%);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 24px 16px 64px;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; color: #fff; }
+    h2 { margin: 0 0 10px; font-size: 19px; color: #7dd3fc; }
+    p, li { font-size: 15px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    a { color: var(--accent); }
+    .cta {
+      display: inline-block;
+      margin-top: 12px;
+      background: #ef4444;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      padding: 12px 20px;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Account &amp; Data Deletion</h1>
+      <p class="muted">
+        App: <strong>Weather Cast</strong> (<code>com.aistudio.lankaweather.lkxwpr</code>)<br />
+        Developer: <strong>Akwaththa App Team</strong> &nbsp;|&nbsp;
+        Email: <a href="mailto:akwaththa@gmail.com">akwaththa@gmail.com</a>
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>How to Request Deletion</h2>
+      <ol>
+        <li>Send an email to <a href="mailto:akwaththa@gmail.com">akwaththa@gmail.com</a> from the Google account email you used to sign in to <strong>Weather Cast</strong>.</li>
+        <li>Use the subject line: <strong>"Weather Cast Account and Data Deletion Request"</strong>.</li>
+        <li>Specify whether you want to delete your <strong>entire account and all data</strong> or only <strong>specific message history</strong>.</li>
+      </ol>
+      <a class="cta" href="mailto:akwaththa@gmail.com?subject=Weather%20Cast%20Account%20and%20Data%20Deletion%20Request&body=Please%20delete%20my%20Weather%20Cast%20account%20and%20associated%20data.%0ARegistered%20Google%20Email%3A%20">Email Deletion Request</a>
+    </div>
+
+    <div class="card">
+      <h2>What Data Is Deleted</h2>
+      <ul>
+        <li>Your Google Sign-In profile record in Firebase Authentication</li>
+        <li>Your user document (UID, display name, email, account status) in Cloud Firestore</li>
+        <li>Any direct admin messages addressed specifically to your account</li>
+      </ul>
+      <p class="muted">
+        Note: On-device preferences, favorites, and weather cache are removed immediately when you clear
+        app storage or uninstall Weather Cast. Public announcements are not tied to personal accounts.
+        All verified email deletion requests are completed within <strong>7 business days</strong>.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>සිංහල සාරාංශය</h2>
+      <p>
+        ඔබගේ <strong>Weather Cast</strong> ගිණුම සහ සම්බන්ධ සියලු පරිශීලක දත්ත (Firebase Auth සහ
+        Firestore profile/messages) මකා දැමීමට, ඔබ ලියාපදිංචි වූ Google විද්‍යුත් තැපැල් ලිපිනයෙන්
+        <a href="mailto:akwaththa@gmail.com">akwaththa@gmail.com</a> වෙත ඉල්ලීමක් එවන්න.
+        වැඩ කරන දින 7ක් ඇතුළත ඔබගේ දත්ත සම්පූර්ණයෙන් මකා දමනු ලැබේ.
+      </p>
+      <p class="muted"><a href="privacy-policy.html">&larr; Back to Privacy Policy</a></p>
+    </div>
+  </div>
+</body>
+</html>

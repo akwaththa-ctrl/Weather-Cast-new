@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Registered user profile managed by Admin with account activation toggle.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified email address of the user."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional profile avatar URL."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"],
+          "description": "Role of the account."
+        },
+        "accountEnabled": {
+          "type": "boolean",
+          "description": "Whether the user account is activated or disabled by Admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "email", "role", "accountEnabled", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Public weather or service announcement published by Admin with optional photo.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Admin UID who published the announcement."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Admin display name."
+        },
+        "title": {
+          "type": "string",
+          "description": "Announcement headline."
+        },
+        "body": {
+          "type": "string",
+          "description": "Announcement detailed text."
+        },
+        "imageBase64": {
+          "type": "string",
+          "description": "Optional compressed JPEG image payload encoded as Base64."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["normal", "urgent"],
+          "description": "Urgency level of the announcement."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether announcement is visible to users."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["authorId", "authorName", "title", "body", "priority", "published", "createdAt", "updatedAt"]
+    },
+    "AdminMessage": {
+      "title": "AdminMessage",
+      "description": "Direct or broadcast message sent by Admin to users with optional photo.",
+      "type": "object",
+      "properties": {
+        "senderId": {
+          "type": "string",
+          "description": "Admin UID."
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Admin display name."
+        },
+        "targetUid": {
+          "type": "string",
+          "description": "Target user UID or 'ALL' for broadcast."
+        },
+        "targetLabel": {
+          "type": "string",
+          "description": "Human-readable recipient label."
+        },
+        "title": {
+          "type": "string",
+          "description": "Message subject."
+        },
+        "body": {
+          "type": "string",
+          "description": "Message body."
+        },
+        "imageBase64": {
+          "type": "string",
+          "description": "Optional compressed JPEG image payload encoded as Base64."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["senderId", "senderName", "targetUid", "targetLabel", "title", "body", "createdAt"]
+    },
+    "AppUpdate": {
+      "title": "AppUpdate",
+      "description": "Official app release update notice published by Admin.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Admin UID who published the update notice."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Admin display name."
+        },
+        "versionName": {
+          "type": "string",
+          "description": "Human-readable app version name, e.g. 2.0.0."
+        },
+        "versionCode": {
+          "type": "integer",
+          "description": "Monotonic version code."
+        },
+        "releaseNotes": {
+          "type": "string",
+          "description": "Summary of improvements and fixes in this release."
+        },
+        "updateUrl": {
+          "type": "string",
+          "description": "Official HTTPS link to view/download the update."
+        },
+        "mandatory": {
+          "type": "boolean",
+          "description": "Whether the update should be highlighted as urgent/recommended."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the update notice is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["authorId", "authorName", "versionName", "versionCode", "releaseNotes", "updateUrl", "mandatory", "published", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "User profiles with admin-controlled activation switches."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Admin-published weather and system announcements with optional photo."
+    },
+    "/admin_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/AdminMessage" },
+      "description": "Broadcast and direct messages sent by Admin with optional photo."
+    },
+    "/app_updates/{updateId}": {
+      "schema": { "$ref": "#/entities/AppUpdate" },
+      "description": "App update advisories and release links pushed by Admin."
+    }
+  }
+}

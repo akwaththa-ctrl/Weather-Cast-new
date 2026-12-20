@@ -1,0 +1,6 @@
+{
+  "name": "Weather Cast",
+  "description": "Weather Cast — Multilingual global and Sri Lanka weather forecasting app with district weather, global storm & wind maps, Open-Meteo forecasts, and RainViewer radar in Sinhala, Tamil, and English.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

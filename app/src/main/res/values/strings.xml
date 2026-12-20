@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Weather Cast</string>
+    <string name="admob_app_id" translatable="false">ca-app-pub-2576634625134564~4385778500</string>
+    <string name="admob_banner_unit_id" translatable="false">ca-app-pub-2576634625134564/6756790977</string>
+    <string name="admob_interstitial_unit_id" translatable="false">ca-app-pub-2576634625134564/2218780164</string>
+</resources>

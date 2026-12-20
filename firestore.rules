@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Bootstrapped Admin verified email check (no DB lookups so safe inside allow list)
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == 'akwaththa@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isAdminDoc() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountEnabled == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || isAdminDoc();
+    }
+
+    function isValidUserAccount(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        data.role in ['user', 'admin'] &&
+        data.accountEnabled is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 2000 &&
+        (!('imageBase64' in data) || data.imageBase64 == null || (data.imageBase64 is string && data.imageBase64.size() <= 450000)) &&
+        data.priority in ['normal', 'urgent'] &&
+        data.published is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminMessage(data) {
+      return data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
+        data.targetUid is string && data.targetUid.size() >= 1 && data.targetUid.size() <= 128 &&
+        data.targetLabel is string && data.targetLabel.size() >= 1 && data.targetLabel.size() <= 120 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 2000 &&
+        (!('imageBase64' in data) || data.imageBase64 == null || (data.imageBase64 is string && data.imageBase64.size() <= 450000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAppUpdate(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 40 &&
+        data.versionCode is int && data.versionCode >= 1 && data.versionCode <= 1000000 &&
+        data.releaseNotes is string && data.releaseNotes.size() >= 1 && data.releaseNotes.size() <= 2000 &&
+        data.updateUrl is string && data.updateUrl.size() >= 8 && data.updateUrl.size() <= 500 &&
+        data.updateUrl.matches('^https://.*') &&
+        data.mandatory is bool &&
+        data.published is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      // PII protection: only owner or admin can get a user doc; only bootstrapped admin can list all users
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isBootstrappedAdmin();
+
+      // Create: owner creates own profile (cannot self-assign admin unless bootstrapped admin)
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'accountEnabled', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'role', 'accountEnabled', 'createdAt', 'updatedAt']) &&
+        isValidUserAccount(incoming()) &&
+        (
+          (incoming().role == 'user' && incoming().accountEnabled == true) ||
+          (isBootstrappedAdmin() && incoming().role == 'admin' && incoming().accountEnabled == true)
+        );
+
+      // Update: Admin can toggle accountEnabled / role; Owner can update displayName / photoUrl only
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['accountEnabled', 'role', 'displayName', 'photoUrl', 'updatedAt'])) ||
+          (request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().accountEnabled == existing().accountEnabled &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']))
+        );
+
+      allow delete: if isSignedIn() && isValidId(userId) && isAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isSignedIn() && isValidId(announcementId) && (isAdmin() || existing().published == true);
+      allow list: if isSignedIn() && (isBootstrappedAdmin() || resource.data.published == true);
+
+      allow create: if isSignedIn() &&
+        isValidId(announcementId) &&
+        isAdmin() &&
+        incoming().authorId == request.auth.uid &&
+        incoming().keys().hasAll(['authorId', 'authorName', 'title', 'body', 'priority', 'published', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['authorId', 'authorName', 'title', 'body', 'imageBase64', 'priority', 'published', 'createdAt', 'updatedAt']) &&
+        isValidAnnouncement(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(announcementId) &&
+        isAdmin() &&
+        isValidAnnouncement(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'imageBase64', 'priority', 'published', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(announcementId) && isAdmin();
+    }
+
+    match /admin_messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId) &&
+        (isAdmin() || existing().targetUid == request.auth.uid || existing().targetUid == 'ALL');
+
+      allow list: if isSignedIn() &&
+        (isBootstrappedAdmin() || resource.data.targetUid == request.auth.uid || resource.data.targetUid == 'ALL');
+
+      allow create: if isSignedIn() &&
+        isValidId(messageId) &&
+        isAdmin() &&
+        incoming().senderId == request.auth.uid &&
+        incoming().keys().hasAll(['senderId', 'senderName', 'targetUid', 'targetLabel', 'title', 'body', 'createdAt']) &&
+        incoming().keys().hasOnly(['senderId', 'senderName', 'targetUid', 'targetLabel', 'title', 'body', 'imageBase64', 'createdAt']) &&
+        isValidAdminMessage(incoming());
+
+      allow delete: if isSignedIn() && isValidId(messageId) && isAdmin();
+    }
+
+    match /app_updates/{updateId} {
+      allow get: if isSignedIn() && isValidId(updateId) && (isAdmin() || existing().published == true);
+      allow list: if isSignedIn() && (isBootstrappedAdmin() || resource.data.published == true);
+
+      allow create: if isSignedIn() &&
+        isValidId(updateId) &&
+        isAdmin() &&
+        incoming().authorId == request.auth.uid &&
+        incoming().keys().hasAll(['authorId', 'authorName', 'versionName', 'versionCode', 'releaseNotes', 'updateUrl', 'mandatory', 'published', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['authorId', 'authorName', 'versionName', 'versionCode', 'releaseNotes', 'updateUrl', 'mandatory', 'published', 'createdAt', 'updatedAt']) &&
+        isValidAppUpdate(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(updateId) &&
+        isAdmin() &&
+        isValidAppUpdate(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['versionName', 'versionCode', 'releaseNotes', 'updateUrl', 'mandatory', 'published', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(updateId) && isAdmin();
+    }
+  }
+}
